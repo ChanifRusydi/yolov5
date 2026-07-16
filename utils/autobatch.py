@@ -7,12 +7,12 @@ import numpy as np
 import torch
 
 from utils.general import LOGGER, colorstr
-from utils.torch_utils import profile
+from utils.torch_utils import profile, smart_amp_autocast
 
 
 def check_train_batch_size(model, imgsz=640, amp=True):
     """Checks and computes optimal training batch size for YOLOv5 model, given image size and AMP setting."""
-    with torch.cuda.amp.autocast(amp):
+    with smart_amp_autocast(amp):
         return autobatch(deepcopy(model).train(), imgsz)  # compute optimal batch size
 
 
@@ -52,6 +52,7 @@ def autobatch(model, imgsz=640, fraction=0.8, batch_size=16):
         results = profile(img, model, n=3, device=device)
     except Exception as e:
         LOGGER.warning(f"{prefix}{e}")
+        return batch_size
 
     # Fit a solution
     y = [x[2] for x in results if x]  # memory [2]
